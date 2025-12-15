@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spectral Clustering Tutorial</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="main-header">
+            <h1>Spectral Clustering Interactive Tutorial</h1>
+            <p class="subtitle">Learn how Spectral Clustering works with non-convex datasets</p>
+        </header>
+
+        <div class="intro-section">
+            <h2>What is Spectral Clustering?</h2>
+            <div class="info-box">
+                <p><strong>Spectral Clustering</strong> is a powerful technique that uses graph theory and linear algebra to cluster data with complex, non-convex shapes.</p>
+                <p>Unlike K-Means which assumes spherical clusters, Spectral Clustering can identify clusters of arbitrary shapes.</p>
+            </div>
+        </div>
+
+        <div class="algorithm-section">
+            <h2>Unnormalized Spectral Clustering Algorithm</h2>
+            <div class="algorithm-steps">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>Build Affinity Matrix A</h3>
+                        <p>Choose one method to connect data points:</p>
+                        <ul>
+                            <li><strong>k-NN:</strong> Connect each point to k nearest neighbors</li>
+                            <li><strong>RBF (Gaussian):</strong> A<sub>ij</sub> = exp(-γ ||x<sub>i</sub> - x<sub>j</sub>||²)</li>
+                            <li><strong>ε-neighborhood:</strong> Connect if distance < ε</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>Compute Degree Matrix D</h3>
+                        <div class="formula">D<sub>ii</sub> = Σ<sub>j</sub> A<sub>ij</sub></div>
+                        <p>Diagonal matrix where each entry is the sum of the corresponding row in A</p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>Compute Laplacian Matrix</h3>
+                        <div class="formula">L = D − A</div>
+                        <p>The unnormalized graph Laplacian</p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3>Find Eigenvectors</h3>
+                        <p>Compute the k smallest eigenvalues and their eigenvectors from L</p>
+                        <p>Stack eigenvectors to form matrix U ∈ ℝ<sup>n×k</sup></p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <h3>Normalize Rows</h3>
+                        <div class="formula">U<sub>ij</sub> ← U<sub>ij</sub> / √(Σ<sub>k</sub> U<sub>ik</sub>²)</div>
+                        <p>Normalize each row of U to have unit length</p>
+                    </div>
+                </div>
+
+                <div class="step-card">
+                    <div class="step-number">6</div>
+                    <div class="step-content">
+                        <h3>Apply K-Means</h3>
+                        <p>Cluster the rows of U using K-Means</p>
+                        <p>Assign original points to clusters based on row clustering</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="algorithm-variants">
+            <h2>Algorithm Variants</h2>
+            <div class="info-box">
+                <p>There are 3 main versions that all use the same idea, but differ in which Laplacian they use:</p>
+            </div>
+            
+            <div class="variants-grid">
+                <div class="variant-card">
+                    <h3>1. Unnormalized (Simple)</h3>
+                    <div class="formula">L = D − A</div>
+                    <p><strong>D:</strong> Degree matrix</p>
+                    <p><strong>A:</strong> Affinity matrix</p>
+                    <p class="variant-note">Works well for small, balanced graphs</p>
+                </div>
+
+                <div class="variant-card">
+                    <h3>2. Normalized Cut</h3>
+                    <p class="author">Shi & Malik (2000)</p>
+                    <div class="formula">Lv = λDv</div>
+                    <p><strong>v:</strong> Eigenvector (direction)</p>
+                    <p><strong>λ:</strong> Eigenvalue (stretch factor)</p>
+                    <p class="variant-note">Helps balance cluster sizes, avoids tiny groups</p>
+                </div>
+
+                <div class="variant-card">
+                    <h3>3. Row Normalization</h3>
+                    <p class="author">Ng, Jordan & Weiss (2002)</p>
+                    <div class="formula">T<sub>ij</sub> = u<sub>ij</sub> / √(Σ<sub>k</sub> u<sub>ik</sub>²)</div>
+                    <p><strong>U:</strong> Matrix of eigenvectors</p>
+                    <p><strong>u<sub>ij</sub>:</strong> Element in row i, column j of U</p>
+                    <p><strong>k:</strong> Number of clusters</p>
+                    <p class="variant-note">Normalizes each row of U before K-Means for more stable clusters</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dataset-selection">
+            <h2>Choose a Dataset to Explore</h2>
+            <div class="dataset-cards">
+                <div class="card" onclick="selectDataset('sine')">
+                    <div class="card-icon">Sine</div>
+                    <h3>Sine Wave Dataset</h3>
+                    <p>Two interleaved sine waves - a classic non-convex clustering challenge</p>
+                    <div class="card-features">
+                        <span class="badge">Non-convex</span>
+                        <span class="badge">2 Clusters</span>
+                    </div>
+                </div>
+
+                <div class="card" onclick="selectDataset('circle')">
+                    <div class="card-icon">Circle</div>
+                    <h3>Concentric Circles</h3>
+                    <p>Nested circular patterns - impossible for distance-based methods</p>
+                    <div class="card-features">
+                        <span class="badge">Non-convex</span>
+                        <span class="badge">3 Clusters</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="why-section">
+            <h2>Why Use Spectral Clustering?</h2>
+            <div class="comparison-grid">
+                <div class="comparison-item">
+                    <h4>Traditional K-Means</h4>
+                    <p>Assumes spherical (convex) clusters</p>
+                    <p>Uses Euclidean distance only</p>
+                    <p>Fails on complex shapes</p>
+                </div>
+                <div class="comparison-item highlight">
+                    <h4>Spectral Clustering</h4>
+                    <p>Handles arbitrary shapes</p>
+                    <p>Uses graph connectivity</p>
+                    <p>Excels on non-convex data</p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="main-footer">
+            <p>Created by Yosser Fhal | Interactive Spectral Clustering Tutorial</p>
+        </footer>
+    </div>
+
+    <script>
+        function selectDataset(type) {
+            window.location.href = '/dataset/' + type;
+        }
+    </script>
+</body>
+</html>

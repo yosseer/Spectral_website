@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ dataset_type.capitalize() }} Dataset - Spectral Clustering</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="main-header">
+            <a href="/" class="back-btn">← Back to Menu</a>
+            <h1>{{ dataset_type.capitalize() }} Dataset Tutorial</h1>
+        </header>
+
+        <!-- Dataset Configuration Section -->
+        <div class="config-section">
+            <h2>Step 1: Configure Your Dataset</h2>
+            
+            <div class="controls-grid">
+                {% if dataset_type == 'sine' %}
+                <div class="control-group">
+                    <label for="n_samples">Number of Samples:</label>
+                    <input type="range" id="n_samples" min="200" max="2000" value="1000" step="100">
+                    <span id="n_samples_value">1000</span>
+                </div>
+                <div class="control-group">
+                    <label for="noise_level">Noise Level:</label>
+                    <input type="range" id="noise_level" min="0.3" max="1.5" value="0.75" step="0.05">
+                    <span id="noise_level_value">0.75</span>
+                </div>
+                {% else %}
+                <div class="control-group">
+                    <label for="n_samples_inner">Inner Circle Samples:</label>
+                    <input type="range" id="n_samples_inner" min="200" max="2000" value="1000" step="100">
+                    <span id="n_samples_inner_value">1000</span>
+                </div>
+                <div class="control-group">
+                    <label for="n_samples_outer">Outer Circle Samples:</label>
+                    <input type="range" id="n_samples_outer" min="500" max="3000" value="2000" step="100">
+                    <span id="n_samples_outer_value">2000</span>
+                </div>
+                <div class="control-group">
+                    <label for="noise">Noise Level:</label>
+                    <input type="range" id="noise" min="0.01" max="0.2" value="0.07" step="0.01">
+                    <span id="noise_value">0.07</span>
+                </div>
+                <div class="control-group">
+                    <label for="factor">Circle Separation:</label>
+                    <input type="range" id="factor" min="0.05" max="0.5" value="0.1" step="0.05">
+                    <span id="factor_value">0.1</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <button class="btn btn-primary" onclick="generateDataset()">Generate Dataset</button>
+        </div>
+
+        <!-- Raw Dataset Display -->
+        <div id="raw-dataset-section" class="result-section" style="display: none;">
+            <h2>Raw Dataset</h2>
+            <div class="plot-container">
+                <img id="raw-dataset-plot" src="" alt="Raw Dataset">
+            </div>
+            <div class="info-box">
+                <p><strong>Data Points:</strong> <span id="n_points">-</span></p>
+                <p><strong>Expected Clusters:</strong> <span id="n_clusters">-</span></p>
+            </div>
+        </div>
+
+        <!-- Clustering Configuration -->
+        <div id="clustering-config-section" class="config-section" style="display: none;">
+            <h2>Step 2: Configure Clustering Parameters</h2>
+            
+            <div class="accordion">
+                <div class="accordion-item">
+                    <button class="accordion-header" onclick="toggleAccordion(this)">
+                        Laplacian Type
+                        <span class="accordion-icon">▼</span>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="info-box">
+                            <p><strong>Choose the Laplacian variant for spectral clustering:</strong></p>
+                        </div>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="laplacian" value="unnormalized" checked>
+                                <div class="radio-content">
+                                    <strong>1. Unnormalized (Simple)</strong>
+                                    <div class="variant-formula">L = D − A</div>
+                                    <p><strong>D:</strong> Degree matrix | <strong>A:</strong> Affinity matrix</p>
+                                    <p class="variant-note">Works well for small, balanced graphs</p>
+                                </div>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="laplacian" value="symmetric">
+                                <div class="radio-content">
+                                    <strong>2. Normalized Cut</strong>
+                                    <p class="author-small">Shi & Malik (2000)</p>
+                                    <div class="variant-formula">Lv = λDv</div>
+                                    <p><strong>v:</strong> Eigenvector (direction) | <strong>λ:</strong> Eigenvalue (stretch factor)</p>
+                                    <p class="variant-note">Helps balance cluster sizes, avoids tiny groups</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <button class="accordion-header" onclick="toggleAccordion(this)">
+                        Graph Construction Method
+                        <span class="accordion-icon">▼</span>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="info-box">
+                            <p><strong>How to connect data points in the graph?</strong></p>
+                        </div>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="affinity" value="nearest_neighbors" checked>
+                                <div class="radio-content">
+                                    <strong>k-Nearest Neighbors (k-NN)</strong>
+                                    <p>Each point connects to its k closest neighbors - captures local structure</p>
+                                </div>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="affinity" value="rbf">
+                                <div class="radio-content">
+                                    <strong>Fully-Connected (RBF)</strong>
+                                    <p>Every point connects to all others with Gaussian weights - high gamma values (100-2000) work best for complex structures</p>
+                                </div>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="affinity" value="epsilon">
+                                <div class="radio-content">
+                                    <strong>ε-Neighborhood</strong>
+                                    <p>Connect points if distance < ε - simple but sensitive to threshold</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="knn-params" class="param-section">
+                            <div class="control-group">
+                                <label for="n_neighbors">Number of Neighbors (k):</label>
+                                <input type="range" id="n_neighbors" min="5" max="50" value="15" step="1">
+                                <span id="n_neighbors_value">15</span>
+                            </div>
+                        </div>
+
+                        <div id="rbf-params" class="param-section" style="display: none;">
+                            <div class="control-group">
+                                <label for="gamma">Gamma (1/2σ²):</label>
+                                {% if dataset_type == 'circle' %}
+                                <input type="range" id="gamma" min="1" max="2000" value="1000" step="10">
+                                <span id="gamma_value">1000</span>
+                                {% else %}
+                                <input type="range" id="gamma" min="1" max="2000" value="1.0" step="10">
+                                <span id="gamma_value">1.0</span>
+                                {% endif %}
+                                <p class="param-hint">Higher gamma → more local affinities</p>
+                            </div>
+                        </div>
+
+                        <div id="epsilon-params" class="param-section" style="display: none;">
+                            <div class="control-group">
+                                <label for="epsilon">Epsilon (ε):</label>
+                                <input type="range" id="epsilon" min="0.05" max="1.0" value="0.5" step="0.05">
+                                <span id="epsilon_value">0.5</span>
+                                <p class="param-hint">Distance threshold for connections</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <button class="btn btn-primary btn-large" onclick="runClustering()">
+                Run Spectral Clustering
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="result-section" style="display: none;">
+            <h2>Results & Analysis</h2>
+            
+            <div class="plot-container">
+                <img id="comparison-plot" src="" alt="Clustering Comparison">
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h4>K-Means Performance</h4>
+                    <p class="metric-value" id="kmeans-time">-</p>
+                    <p class="metric-label">Computation Time</p>
+                </div>
+                <div class="metric-card highlight">
+                    <h4>Spectral Clustering Performance</h4>
+                    <p class="metric-value" id="spectral-time">-</p>
+                    <p class="metric-label">Computation Time</p>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h4>Understanding Computation Time</h4>
+                <p>Computation time shows how long each algorithm takes to complete:</p>
+                <ul>
+                    <li><strong>K-Means:</strong> Generally faster, uses simple distance calculations</li>
+                    <li><strong>Spectral Clustering:</strong> More computationally intensive due to eigenvalue decomposition</li>
+                    <li><strong>Trade-off:</strong> Spectral clustering is slower but handles non-convex shapes much better</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Processing...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        const datasetType = "{{ dataset_type }}";
+    </script>
+</body>
+</html>
